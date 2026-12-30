@@ -1,0 +1,190 @@
+/* Calm on purpose: marble, ink and glass. The photos bring the colour. */
+:root {
+  --marble: #e8e6e0;
+  --ink: #16211c;
+  --soft: #4a544e;                       /* quieter text */
+  --glass: rgb(22 33 28 / .66);          /* dark enough for white text on any photo */
+  --shine: inset 0 1px 0 rgb(255 255 255 / .22), 0 8px 32px rgb(10 18 14 / .28);
+  color-scheme: only light;
+
+  /* Four text sizes, and no others. Giant grows with the screen. */
+  --giant: 24vw;
+  --title: 700 2rem/2.5rem Archivo, sans-serif;
+  --body: 400 1.0625rem/1.5rem Archivo, sans-serif;
+  --small: 400 .875rem/1.5rem Archivo, sans-serif;
+
+  /* Every space is a multiple of 8 pixels (.5rem).
+     --edge: screen edge. --gap: between items. --section: above and below sections.
+     --row: the height a row of photos aims for. --bar: room for the phone menu. */
+  --edge: 1rem;
+  --gap: 1rem;
+  --section: 4rem;
+  --row: 10rem;
+  --bar: calc(5rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 600px) { :root { --edge: 2rem; --section: 6rem; --row: 14rem; } }                                 /* tablet */
+@media (min-width: 761px) { :root { --bar: 0px; } }
+@media (min-width: 1024px) { :root { --edge: 3rem; --gap: 1.5rem; --section: 8rem; --row: 19rem; --title: 700 2.5rem/3rem Archivo, sans-serif; } } /* laptop */
+@media (min-width: 1600px) { :root { --edge: max(5rem, (100vw - 120rem) / 2); --gap: 2rem; --section: 10rem; --row: 24rem; } }                  /* large screen */
+
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; }
+body { font: var(--body); background: var(--marble); color: var(--ink); overflow-x: clip; }
+img, canvas { display: block; max-width: none; }
+a { color: inherit; }
+ul { list-style: none; padding: 0; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 7px var(--ink); }
+h2 { font: var(--title); letter-spacing: -.02em; }
+h3, .first { font: var(--body); font-weight: 700; }
+.first { display: block; }
+
+.button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem; padding: .75rem 1.5rem; border: 0; border-radius: 1.5rem; background: var(--ink); color: #fff; font: var(--body); font-weight: 600; text-decoration: none; cursor: pointer; }
+.button:hover { background: #2c3d35; }
+.quiet { background: rgb(22 33 28 / .1); color: var(--ink); }
+.quiet:hover { background: rgb(22 33 28 / .2); }
+.quiet span { color: var(--soft); }
+
+/* Glass floats on top of the photos. Live blur is slow, because the browser works
+   it out again on every scroll step. So the panels show the matching piece of the
+   tiny blurred photo instead, which looks the same and costs almost nothing. */
+.glass { background: var(--glass); color: #fff; box-shadow: var(--shine); }
+.shape .panel { background: linear-gradient(var(--glass), var(--glass)), var(--glow) left calc(var(--left) - var(--edge)) bottom calc(100svh - var(--low) - var(--top) - var(--h)) / var(--w) var(--h) no-repeat, var(--glow) center / cover; }
+.glass .button { background: #fff; color: var(--ink); }
+.glass .button:hover { background: var(--marble); }
+
+nav.glass { background: rgb(22 33 28 / .78); }
+/* Menu: always in view. At the top on big screens, next to the thumb on phones. */
+nav { position: fixed; z-index: 20; top: 1rem; right: var(--edge); display: flex; padding: .25rem; border-radius: 2rem; }
+nav a { display: flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0 1.25rem; border-radius: 1.5rem; font-weight: 600; text-decoration: none; }
+nav a:hover { background: rgb(255 255 255 / .15); }
+nav a[aria-current] { background: #fff; color: var(--ink); }
+@media (max-width: 760px) {
+  nav { top: auto; bottom: calc(1rem + env(safe-area-inset-bottom)); left: var(--edge); }
+  nav a { flex: 1; padding: 0; }
+}
+
+/* Full-screen photos. The stage stays still while its section scrolls past. */
+.scene { height: 160vh; }
+.stage { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--marble); }
+.stage > *, .shape > * { position: absolute; }
+
+/* .shot is a box that covers the screen and keeps the subject in view, so a
+   cut-out in a second .shot lines up with the photo below it. --fx and --fy say
+   where the subject is, --wy where the word goes. The background is a tiny
+   blurred copy of the photo, so any space left over fills with its own light. */
+.shape { inset: 0; background: var(--glow) center / cover; --space: 0px;
+  --w: max(100vw, 100svh * var(--ratio)); --h: calc(var(--w) / var(--ratio));
+  --left: clamp(100vw - var(--w), 50vw - var(--w) * var(--fx), 0px);
+  --top: clamp(100svh - var(--h), 46svh - var(--h) * var(--fy), 0px); }
+.shot { left: var(--left); top: var(--top); width: var(--w); height: var(--h); transform: scale(calc(1.08 - var(--p, .5) * .08)); will-change: transform; pointer-events: none; }
+.shot img { width: 100%; height: 100%; }
+.word { font: 800 var(--giant)/.85 Archivo, sans-serif; font-stretch: 118%; letter-spacing: -.045em; white-space: nowrap; }
+.stage .word { left: 50%; top: clamp(18svh, var(--top) + var(--h) * var(--wy), 66svh); color: var(--colour); mix-blend-mode: var(--blend);
+  font-size: min(calc(118vw / var(--letters)), 56svh); transform: translate(-50%, -50%) translateY(calc(var(--shift) * 30svh)); will-change: transform; }
+.stage .word { --shift: calc(.5 - var(--p, .5)); }
+/* Your name is a little smaller and lower, so it stays easy to read. */
+.opening .word { --shift: calc(.42 - var(--p, .38)); font-size: min(calc(104vw / var(--letters)), 50svh); }
+.stage > .word { top: 40svh; font-size: var(--giant); }
+.panel { --low: calc(min(var(--edge), 3rem) + var(--bar)); left: var(--edge); bottom: var(--low); width: min(24rem, 100vw - 2 * var(--edge)); padding: 1.5rem; border-radius: 1.5rem; font: var(--small); }
+.panel .button { margin-top: 1rem; }
+@media (min-aspect-ratio: 1/1) {  /* one low row, so it never covers your name */
+  .opening .panel { display: flex; align-items: center; gap: 1.5rem; width: max-content; padding: .5rem .5rem .5rem 1.5rem; border-radius: 2rem; }
+  .opening .panel .button { margin: 0; }
+}
+/* A tall photo on a wide screen stands to one side, in its own light. */
+@media (min-aspect-ratio: 1/1) { .tall { --w: calc(100svh * var(--ratio)); --left: calc(92vw - var(--w)); --top: 0px; } }
+/* On a tall screen a wide subject would be cut off, so the photo gets smaller
+   until the subject (--sw of the photo's width) fits. */
+@media (max-aspect-ratio: 1/1) { .shape { --w: max(100vw, 52svh * var(--ratio), min(100svh * var(--ratio), 100vw / var(--sw))); --space: max(0px, 100svh - var(--h));
+  --top: calc(min(0px, clamp(100svh - var(--h), 46svh - var(--h) * var(--fy), 0px)) + var(--space) * .35); } }
+@media (max-aspect-ratio: 1/1) { .shape .word { top: clamp(16svh, var(--top) + var(--h) * var(--wy-tall), 64svh); color: var(--colour-tall); mix-blend-mode: var(--blend-tall); } }
+/* A very wide photo on a tall screen lies across its own light. */
+@media (max-aspect-ratio: 1/1) { .wide { --w: 100vw; --left: 0px; --space: calc(100svh - var(--h)); --top: calc(44svh - var(--h) / 2); } }
+
+/* All photos. Each group's background takes a faint tint from its own photo. */
+.all { padding: var(--section) var(--edge) calc(var(--section) / 2); }
+.all ul { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.5rem; }
+.group { position: relative; background: var(--ground); padding-bottom: var(--section); overflow: clip; --head: calc(var(--section) + 24vw); }
+.head { position: relative; padding: var(--section) var(--edge) 0; min-height: var(--head); }
+.head h2 { font: 800 var(--giant)/.85 Archivo, sans-serif; font-stretch: 118%; letter-spacing: -.045em; white-space: nowrap; color: var(--colour); margin-left: -.04em; font-size: min(calc((100vw - 2 * var(--edge)) * 1.25 / max(var(--letters), 4.6)), 56svh); }
+/* The cut-out stands in front of the word. If the subject ran off the edge of
+   its photo, that side is pushed against an edge here too, to hide the cut. */
+.cut { --size: min(44vw, (var(--head) + 3rem) * var(--ratio)); position: absolute; z-index: 3; pointer-events: none; width: var(--size); height: auto; right: var(--edge); bottom: -3rem; }
+.open-right { right: 0; }
+.open-left:not(.open-right) { right: auto; left: 0; }
+.head:has(.open-left:not(.open-right)) h2 { text-align: right; }
+.open-bottom { z-index: 1; bottom: -1.5rem; mask-image: linear-gradient(#000 80%, transparent 97%); }
+.open-top { bottom: auto; top: 0; }
+.open-top.open-bottom { width: auto; height: calc(100% + 1.5rem); }
+.rows { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 1.5rem var(--gap); padding: 0 var(--edge); }
+.rows::after { content: ""; flex: 2.2 1 0; }
+.card { flex: var(--ratio) 1 calc(var(--ratio) * var(--row)); min-width: 0; text-decoration: none; border-radius: 1rem; }
+.card[hidden] { display: none; }
+.card img { width: 100%; height: auto; aspect-ratio: var(--ratio); object-fit: cover; border-radius: 1rem; }
+.card:hover .name { text-decoration: underline; text-underline-offset: .25em; }
+.name { display: block; font: var(--small); font-weight: 600; margin-top: .5rem; overflow-wrap: anywhere; }
+.more { margin: 2rem var(--edge) 0; }
+
+/* About and contact share one wall, with window light moving across it */
+.wall { position: relative; background: #d5d2cb; }
+#light { position: sticky; top: 0; width: 100%; height: 100svh; margin-bottom: -100svh; }
+.wall section { position: relative; padding: var(--section) var(--edge); }
+.lead { font: var(--title); font-weight: 500; letter-spacing: -.015em; max-width: 22em; margin: 1rem 0 3rem; text-wrap: pretty; overflow-wrap: anywhere; }
+.lead a { text-decoration-thickness: 2px; text-underline-offset: .2em; }
+.cols { display: grid; grid-template-columns: 1fr 2fr; gap: var(--gap); align-items: start; }
+.paper { background: rgb(255 255 255 / .62); border-radius: 1.5rem; padding: 1.5rem; }
+.paper h3 { margin-bottom: 1rem; }
+dl { display: grid; grid-template-columns: 9rem minmax(0, 32rem); gap: .5rem 1.5rem; }
+dt { font-weight: 600; } dd { margin: 0; color: var(--soft); }
+form { display: grid; justify-items: start; gap: .5rem; max-width: 36rem; }
+label { font-weight: 600; }
+input, textarea { width: 100%; font: inherit; color: var(--ink); background: #fff; border: 1px solid #7d867f; border-radius: .75rem; padding: .75rem 1rem; margin-bottom: 1rem; }
+/* The circle closes, then the tick draws itself. */
+#status { display: flex; align-items: center; gap: 1rem; margin-top: .5rem; } #status:not(.done) { display: none; }
+#status svg { flex: none; width: 3rem; fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+#status circle, #status path { stroke-dasharray: 1; animation: draw .5s ease-out both; } #status path { animation-duration: .3s; animation-delay: .45s; }
+@keyframes draw { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } to { stroke-dashoffset: 0; } }
+/* Each letter keeps the width of its final shape while it is still code. */
+.code { display: inline-block; text-align: center; }
+footer { font: var(--small); margin-top: var(--section); padding-bottom: var(--bar); }
+
+/* Photo viewer */
+dialog { border: 0; padding: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; background: var(--marble); color: var(--ink); }
+dialog[open] { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto; }
+/* The middle photo is sharp. Its neighbours are smaller, softer and further back. */
+#deck { grid-column: 1 / -1; position: relative; margin-top: min(var(--edge), 3rem); overflow: hidden; container-type: size; touch-action: pan-y; }
+.slide { position: absolute; left: 50%; top: 50%; width: min(64cqw, 100cqh * var(--ratio)); aspect-ratio: var(--ratio); border-radius: 1rem; overflow: hidden; opacity: 0;
+  transform: translate(-50%, -50%) translateX(var(--x, 0)) scale(var(--scale, 1)); transition: transform .4s cubic-bezier(.2, .7, .2, 1), opacity .4s; will-change: transform; }
+.slide img { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-user-drag: none; user-select: none; }
+.slide .soft { filter: blur(5px); transform: scale(1.04); opacity: 1; transition: opacity .4s; }
+.slide[data-place="0"] { --x: 0cqw; opacity: 1; z-index: 2; } .slide[data-place="0"] .soft { opacity: 0; }
+.slide[data-place="-1"] { --x: -46cqw; --scale: .7; } .slide[data-place="1"] { --x: 46cqw; --scale: .7; }
+.slide[data-place="-1"], .slide[data-place="1"] { opacity: .7; z-index: 1; cursor: pointer; }
+.slide[data-place="-2"] { --x: -92cqw; --scale: .5; } .slide[data-place="2"] { --x: 92cqw; --scale: .5; }
+.words { padding: 1.5rem var(--edge); max-width: 40rem; }
+#viewer-when { font: var(--small); color: var(--soft); }
+.controls { display: flex; align-items: center; gap: .5rem; padding: 1.5rem var(--edge); }
+
+@media (max-width: 760px) {
+  .scene { height: 145vh; }
+  .group { --head: calc(var(--section) + 48vw); }
+  .cut { --size: min(64vw, (var(--head) + 1.5rem) * var(--ratio)); }
+  .cut:not(.open-bottom):not(.open-top) { bottom: -1.5rem; }
+  .cols, dl { grid-template-columns: minmax(0, 1fr); } dl { gap: 0; } dd { margin-bottom: 1rem; }
+  dialog[open] { grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr); }
+  .slide { width: min(82cqw, 100cqh * var(--ratio)); }
+  .slide[data-place="-1"] { --x: -76cqw; } .slide[data-place="1"] { --x: 76cqw; }
+  .controls { padding-top: 0; } .controls .button { flex: 1; padding-inline: .5rem; }
+}
+/* Phone turned sideways: very little height */
+@media (max-height: 500px) and (orientation: landscape) {
+  :root { --section: 3rem; --row: 9rem; }
+  .panel { padding: 1rem; --low: 1rem; } nav { top: .5rem; }
+  .words, .controls { padding-block: .5rem; }
+}
+/* Reduced motion: no zoom, no moving words, no smooth scrolling. Everything still shows. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .scene { height: 100svh; }
+  .slide, .slide .soft { transition: none; } #status circle, #status path { animation: none; }
+}
